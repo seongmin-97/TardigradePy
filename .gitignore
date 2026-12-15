@@ -1,0 +1,31 @@
+# Data (코드인 load_mnist.py만 포함)
+data/*
+!data/load_mnist.py
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.ipynb_checkpoints/
+
+# Environments
+.venv/
+venv/
+env/
+.env
+
+# IDE / Editor
+.idea/
+.vscode/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Outputs
+*.npy
+*.npz
+*.pkl
+*.png
+*.log
