@@ -16,10 +16,10 @@ class SGD(Optimizer) :
         super().__init__(learning_rate)
 
     def update(self, params, grad) :
-        if params is None or grad is None :
-            return
-
         for key in params :
+            if params[key] is None :
+                continue
+
             params[key] -= self.learning_rate * grad[key]
 
 class AdaGrad(Optimizer) :
@@ -30,10 +30,10 @@ class AdaGrad(Optimizer) :
         self.h = dict()
 
     def update(self, params, grad) :
-        if params is None or grad is None :
-            return
-
         for key in params :
+            if params[key] is None :
+                continue
+
             if key not in self.h :
                 self.h[key] = np.zeros_like(params[key])
 
@@ -50,10 +50,10 @@ class RMSProp(Optimizer) :
         self.h = dict()
 
     def update(self, params, grad) :
-        if params is None or grad is None :
-            return
-
         for key in params :
+            if params[key] is None :
+                continue
+
             if key not in self.h :
                 self.h[key] = np.zeros_like(params[key])
 
@@ -76,10 +76,10 @@ class Adam(Optimizer) :
         self.t = 1
 
     def update(self, params, grad) :
-        if params is None or grad is None :
-            return
-
         for key in params :
+            if params[key] is None :
+                continue
+
             if key not in self.v :
                 self.v[key] = np.zeros_like(params[key])
 

@@ -56,7 +56,10 @@ class MNIST(Dataset) :
         else :
             (_, __), (x, y) = load_mnist()
 
-        x = np.array(x.reshape(x.shape[0], -1) / 255.0, dtype=np.float32)
+        x = np.array(x) / 255.0
+        x = x[:, None]
+        # x = np.array(x.reshape(x.shape[0], -1) / 255.0, dtype=np.float32)
+
         onehot_y = np.zeros((len(y), 10), dtype=np.float32)
         onehot_y[np.arange(len(y)), y] = 1
         return x, onehot_y

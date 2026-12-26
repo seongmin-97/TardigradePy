@@ -1,4 +1,4 @@
-from layer import Linear
+from layer import Linear, Convolution, MaxPooling, Flatten
 from activation import ReLU
 from loss import SoftmaxWithLoss
 from optimizer import SGD, AdaGrad, RMSProp, Adam
@@ -101,15 +101,17 @@ if __name__ == '__main__' :
     mnist_test = MNIST(path="", batch_size=hyper["batch_size"], shuffle=True, train=False)
 
     layer_list = [
-        Linear(28 * 28, 480),
+        Convolution(1, 8, (3, 3)),  # (1 28 28)
+        MaxPooling((2, 2)),         # (8 14 14)
         ReLU(),
-        Linear(480, 240),
+        Convolution(8, 16, (3, 3)),
+        MaxPooling((2, 2)),         # (16, 7, 7)
         ReLU(),
-        Linear(240, 100),
+        Convolution(16, 8, (3, 3)),
+        MaxPooling((2, 2)),         # (8, 3, 3)
         ReLU(),
-        Linear(100, 50),
-        ReLU(),
-        Linear(50, 10),
+        Flatten(),
+        Linear(8*3*3, 10),
     ]
 
     loss_fn = SoftmaxWithLoss()
