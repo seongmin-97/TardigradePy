@@ -38,7 +38,7 @@ class Variable :
                 raise TypeError(f"{type(data)} is Not Available, input of Variable is np.ndarray")
 
         self.data: np.ndarray = data
-        self.grad: np.ndarray = None
+        self.grad: Variable = None
 
         self.creator: Function = None
         self.generation: int = 0
@@ -52,9 +52,9 @@ class Variable :
     def cleargrad(self) :
         self.grad = None
 
-    def backward(self, retain_grad: bool = False) :
+    def backward(self, retain_grad: bool = False, create_graph: bool = False) :
         if self.grad is None :
-            self.grad = np.ones_like(self.data)
+            self.grad = Variable(np.ones_like(self.data))
 
         operator = []
         set_op = set()
@@ -72,19 +72,21 @@ class Variable :
         while len(operator) > 0 :
             op = operator.pop()
             output_grads = [output().grad for output in op.outputs]
-            input_grads = op.backward(*output_grads)
 
-            if not isinstance(input_grads, tuple) :
-                input_grads = (input_grads, )
+            with using_config("enable_backprop", create_graph) :
+                input_grads = op.backward(*output_grads)
 
-            for i in range(len(input_grads)) :
-                if op.inputs[i].grad is None :
-                    op.inputs[i].grad = input_grads[i]
-                else :
-                    op.inputs[i].grad = op.inputs[i].grad + input_grads[i]
+                if not isinstance(input_grads, tuple) :
+                    input_grads = (input_grads, )
 
-                if op.inputs[i].creator is not None :
-                    add_operator(op.inputs[i].creator)
+                for i in range(len(input_grads)) :
+                    if op.inputs[i].grad is None :
+                        op.inputs[i].grad = input_grads[i]
+                    else :
+                        op.inputs[i].grad = op.inputs[i].grad + input_grads[i]
+
+                    if op.inputs[i].creator is not None :
+                        add_operator(op.inputs[i].creator)
 
             if not retain_grad :
                 for output in op.outputs :
@@ -171,7 +173,7 @@ class Mul(Function) :
         return x0 * x1
 
     def backward(self, dy: np.ndarray):
-        x0, x1 = self.inputs[0].data, self.inputs[1].data
+        x0, x1 = self.inputs
         return dy * x1, dy * x0
 
 class Div(Function) :
@@ -179,26 +181,12 @@ class Div(Function) :
         return x0 / x1
 
     def backward(self, dy: np.ndarray) :
-        x0, x1 = self.inputs[0].data, self.inputs[1].data
+        x0, x1 = self.inputs
 
         dx0 = dy / x1
         dx1 = dy * (-x0 / x1 ** 2)
 
         return dx0, dx1
-
-class Square(Function) :
-    def forward(self, x: np.ndarray) :
-        return x ** 2
-
-    def backward(self, dy: np.ndarray) :
-        return dy * self.inputs[0].data * 2
-
-class Exp(Function) :
-    def forward(self, x: np.ndarray) :
-        return np.exp(x)
-
-    def backward(self, dy: np.ndarray) :
-        return dy * np.exp(self.inputs[0].data)
 
 class Pow(Function) :
     def __init__(self, c) :
@@ -208,7 +196,17 @@ class Pow(Function) :
         return x ** self.c
 
     def backward(self, dy: np.ndarray) :
-        return self.c * self.inputs[0].data ** (self.c - 1) * dy
+        x = self.inputs[0]
+        return self.c * x ** (self.c - 1) * dy
+
+class Square(Function) :
+    def forward(self, x: np.ndarray) :
+        return x ** 2
+
+    def backward(self, dy: np.ndarray) :
+        x = self.inputs[0]
+        return dy * x * 2
+
 
 def neg(x) :
     return Neg()(x)
@@ -237,14 +235,13 @@ def rdiv(x0, x1) :
     x1 = as_array(x1)
     return Div()(x1, x0)
 
+def pow(x, c) :
+    return Pow(c)(x)
+
 def square(x) :
     return Square()(x)
 
-def exp(x) :
-    return Exp()(x)
 
-def pow(x, c) :
-    return Pow(c)(x)
 
 def setup_variable() :
     Variable.__neg__ = neg
